@@ -6,6 +6,7 @@ import '../bloc/application_bloc.dart';
 import '../bloc/application_event.dart';
 import '../bloc/application_state.dart';
 import '../widgets/application_card.dart';
+import 'application_details_page.dart';
 
 class ApplicationsHistoryPage extends StatefulWidget {
   const ApplicationsHistoryPage({super.key});
@@ -28,58 +29,85 @@ class _ApplicationsHistoryPageState extends State<ApplicationsHistoryPage> {
     return ResponsiveWrapper(
       child: Scaffold(
         backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-        appBar: AppBar(
-          backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leadingWidth: 40,
-          titleSpacing: 10,
-          leading: IconButton(
-            padding: const EdgeInsets.only(left: 18),
-            icon: const Icon(
-              Icons.arrow_back_ios,
-              color: Color(0xFF1C1B1F),
-              size: 24,
-            ),
-            onPressed: () => Navigator.of(context).pop(),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context),
+              Expanded(
+                child: BlocBuilder<ApplicationBloc, ApplicationState>(
+                  builder: (context, state) {
+                    if (state is ApplicationsHistoryLoading) {
+                      return _buildLoadingState();
+                    } else if (state is ApplicationsHistoryLoaded) {
+                      if (state.applications.isEmpty) {
+                        return _buildEmptyState();
+                      }
+                      return _buildApplicationsList(state.applications);
+                    } else if (state is ApplicationsHistoryError) {
+                      return _buildErrorState(state.message);
+                    } else {
+                      // Initial state - load applications
+                      context.read<ApplicationBloc>().add(
+                        GetUserApplicationsEvent(),
+                      );
+                      return _buildLoadingState();
+                    }
+                  },
+                ),
+              ),
+            ],
           ),
-          title: const Text(
-            'История заявок',
-            style: TextStyle(
-              fontFamily: 'Mabry Pro',
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF1C1B1F),
-              height: 1.3,
-            ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20.0),
+      child: Column(
+        children: [
+          const SizedBox(height: 26),
+          Row(
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 30,
+                  height: 31,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.arrow_back_ios,
+                    color: Color(0xFF353F49),
+                    size: 20,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'История заявок',
+                  style: TextStyle(
+                    fontFamily: 'Mabry Pro',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 26,
+                    height: 1.149,
+                    color: Color(0xFF353F49),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
-          centerTitle: false,
-        ),
-        body: BlocBuilder<ApplicationBloc, ApplicationState>(
-          builder: (context, state) {
-            if (state is ApplicationsHistoryLoading) {
-              return _buildLoadingState();
-            } else if (state is ApplicationsHistoryLoaded) {
-              if (state.applications.isEmpty) {
-                return _buildEmptyState();
-              }
-              return _buildApplicationsList(state.applications);
-            } else if (state is ApplicationsHistoryError) {
-              return _buildErrorState(state.message);
-            } else {
-              // Initial state - load applications
-              context.read<ApplicationBloc>().add(GetUserApplicationsEvent());
-              return _buildLoadingState();
-            }
-          },
-        ),
+          const SizedBox(height: 12),
+        ],
       ),
     );
   }
 
   Widget _buildLoadingState() {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(20.0),
       child: ListView.builder(
         itemCount: 5, // Show 5 skeleton items
         itemBuilder: (context, index) => _buildSkeletonCard(),
@@ -166,7 +194,7 @@ class _ApplicationsHistoryPageState extends State<ApplicationsHistoryPage> {
         context.read<ApplicationBloc>().add(RefreshApplicationsEvent());
       },
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           itemCount: applications.length,
@@ -178,12 +206,10 @@ class _ApplicationsHistoryPageState extends State<ApplicationsHistoryPage> {
                   index ==
                   0, // Only the first (latest) application shows as "Новая"
               onTap: () {
-                // TODO: Navigate to application details page
-                // For now, just show a placeholder
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Детали заявки (функция в разработке)'),
-                    duration: Duration(seconds: 2),
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        ApplicationDetailsPage(application: application),
                   ),
                 );
               },

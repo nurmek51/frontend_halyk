@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'dart:typed_data';
 import '../../domain/entities/application_entities.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 
@@ -68,12 +69,23 @@ class AuthStateChangedEvent extends ApplicationEvent {
 class ClearGeocodeResultsEvent extends ApplicationEvent {}
 
 class AddImageEvent extends ApplicationEvent {
-  final String imagePath;
+  final Uint8List imageBytes;
+  final String name;
 
-  const AddImageEvent({required this.imagePath});
+  const AddImageEvent({required this.imageBytes, this.name = "image"});
 
   @override
-  List<Object?> get props => [imagePath];
+  List<Object?> get props => [imageBytes, name];
+}
+
+class UploadImageEvent extends ApplicationEvent {
+  final Uint8List imageBytes;
+  final String name;
+
+  const UploadImageEvent({required this.imageBytes, this.name = "image"});
+
+  @override
+  List<Object?> get props => [imageBytes, name];
 }
 
 class RemoveImageEvent extends ApplicationEvent {

@@ -101,6 +101,8 @@ class ApplicationFormState extends ApplicationState {
   final GeocodeAddress? selectedGeocodeResult;
   final bool isLoading;
   final String? error;
+  final bool isUploadingImage;
+  final Set<String> uploadingImages;
 
   const ApplicationFormState({
     this.description = '',
@@ -113,6 +115,8 @@ class ApplicationFormState extends ApplicationState {
     this.selectedGeocodeResult,
     this.isLoading = false,
     this.error,
+    this.isUploadingImage = false,
+    this.uploadingImages = const {},
   });
 
   ApplicationFormState copyWith({
@@ -126,6 +130,8 @@ class ApplicationFormState extends ApplicationState {
     GeocodeAddress? selectedGeocodeResult,
     bool? isLoading,
     String? error,
+    bool? isUploadingImage,
+    Set<String>? uploadingImages,
     bool clearError = false,
     bool clearLatLng = false,
     bool clearGeocodeResults = false,
@@ -146,6 +152,8 @@ class ApplicationFormState extends ApplicationState {
           : (selectedGeocodeResult ?? this.selectedGeocodeResult),
       isLoading: isLoading ?? this.isLoading,
       error: clearError ? null : (error ?? this.error),
+      isUploadingImage: isUploadingImage ?? this.isUploadingImage,
+      uploadingImages: uploadingImages ?? this.uploadingImages,
     );
   }
 
@@ -168,5 +176,7 @@ class ApplicationFormState extends ApplicationState {
     selectedGeocodeResult,
     isLoading,
     error,
+    isUploadingImage,
+    uploadingImages,
   ];
 }

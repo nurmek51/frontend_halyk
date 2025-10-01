@@ -1,14 +1,14 @@
-import 'dart:io' show Platform;
-import 'dart:io';
+import 'dart:io' show File;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../../../core/widgets/responsive_wrapper.dart';
+import '../../../../core/widgets/web_safe_image.dart';
 import '../bloc/application_bloc.dart';
 import '../bloc/application_event.dart';
 import '../bloc/application_state.dart';
@@ -92,20 +92,40 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
               Expanded(
                 child: BlocListener<ApplicationBloc, ApplicationState>(
                   listener: (context, state) {
+                    debugPrint(
+                      '🎯 ApplicationBloc state changed: ${state.runtimeType}',
+                    );
+                    if (state is ApplicationFormState) {
+                      debugPrint('📋 ApplicationFormState details:');
+                      debugPrint(
+                        '   - imageUrls: ${state.imageUrls.length} items',
+                      );
+                      debugPrint(
+                        '   - uploading: ${state.uploadingImages.length} items',
+                      );
+                      debugPrint('   - isLoading: ${state.isLoading}');
+                      debugPrint('   - error: ${state.error ?? 'none'}');
+                    }
+
                     if (state is ApplicationCreated) {
                       Navigator.of(context).pushReplacement(
                         MaterialPageRoute(
                           builder: (context) => const ApplicationConfirmPage(),
                         ),
                       );
-                    } else if (state is ApplicationFormState &&
-                        state.error != null) {
-                      _showErrorMessage(state.error!);
                     } else if (state is GeolocationSuccess) {
                       _addressController.text = state.result.displayName;
-                      _showSuccessMessage('Геолокация получена успешно');
-                    } else if (state is GeolocationError) {
-                      _showErrorMessage(state.message);
+                    } else if (state is ApplicationFormState &&
+                        state.error != null) {
+                      debugPrint(
+                        '❌ ApplicationFormState error: ${state.error}',
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(state.error!),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
                     }
                   },
                   child: SingleChildScrollView(
@@ -148,7 +168,10 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
                 'assets/icons/back_arrow.svg',
                 width: 24,
                 height: 20,
-                color: const Color(0xFF353F49),
+                colorFilter: const ColorFilter.mode(
+                  Color(0xFF353F49),
+                  BlendMode.srcIn,
+                ),
                 semanticsLabel: 'back',
               ),
             ),
@@ -157,7 +180,7 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
           const Text(
             'Создать заявку',
             style: TextStyle(
-              fontFamily: 'Ubuntu',
+              fontFamily: 'Mabry Pro',
               fontSize: 26,
               fontWeight: FontWeight.w700,
               color: Color(0xFF353F49),
@@ -387,6 +410,10 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
             ? state
             : const ApplicationFormState();
 
+        debugPrint(
+          '📸 PhotosSection - imageUrls: ${formState.imageUrls.length}, uploading: ${formState.uploadingImages.length}',
+        );
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -424,23 +451,32 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
   }
 
   Widget _buildPhotoSelector() {
-    return GestureDetector(
-      onTap: _showImageSourceDialog,
-      child: Container(
-        width: 90,
-        height: 85,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFDFDFDF), width: 1),
-        ),
-        child: Center(
-          // use SVG camera icon instead of placeholder glyph
-          child: SvgPicture.asset(
-            'assets/icons/camera.svg',
-            width: 30,
-            height: 23,
-            color: const Color(0x8A000000),
-            semanticsLabel: 'camera',
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          debugPrint('📷 Photo selector tapped');
+          _showImageSourceDialog();
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 90,
+          height: 85,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFDFDFDF), width: 1),
+          ),
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/icons/camera.svg',
+              width: 30,
+              height: 23,
+              colorFilter: const ColorFilter.mode(
+                Color(0x8A000000),
+                BlendMode.srcIn,
+              ),
+              semanticsLabel: 'camera',
+            ),
           ),
         ),
       ),
@@ -448,51 +484,102 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
   }
 
   Widget _buildImageGrid(List<String> imageUrls) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: imageUrls.asMap().entries.map((entry) {
-        final index = entry.key;
-        final imagePath = entry.value;
+    debugPrint(
+      '🖼️ Building image grid with ${imageUrls.length} images: $imageUrls',
+    );
+    return BlocBuilder<ApplicationBloc, ApplicationState>(
+      builder: (context, state) {
+        final formState = state is ApplicationFormState
+            ? state
+            : const ApplicationFormState();
 
-        return Stack(
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Container(
-              width: 90,
-              height: 85,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFDFDFDF), width: 1),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(File(imagePath), fit: BoxFit.cover),
-              ),
-            ),
-            Positioned(
-              top: 4,
-              right: 4,
-              child: GestureDetector(
-                onTap: () {
-                  context.read<ApplicationBloc>().add(
-                    RemoveImageEvent(index: index),
-                  );
-                },
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
+            // Show uploaded images
+            ...imageUrls.asMap().entries.map((entry) {
+              final index = entry.key;
+              final imageUrl = entry.value;
+              debugPrint('📸 Rendering uploaded image $index: $imageUrl');
+
+              return Stack(
+                children: [
+                  Container(
+                    width: 90,
+                    height: 85,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFFDFDFDF),
+                        width: 1,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: _buildImageWidget(imageUrl),
+                    ),
                   ),
-                  child: const Icon(Icons.close, color: Colors.white, size: 14),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: GestureDetector(
+                      onTap: () {
+                        context.read<ApplicationBloc>().add(
+                          RemoveImageEvent(index: index),
+                        );
+                      },
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: const BoxDecoration(
+                          color: Colors.black,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }),
+            // Show uploading images with progress indicator
+            ...formState.uploadingImages.map((imageId) {
+              debugPrint('⏳ Rendering uploading image with ID: $imageId');
+              return Container(
+                width: 90,
+                height: 85,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFDFDFDF), width: 1),
+                  color: Colors.grey[200],
                 ),
-              ),
-            ),
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                  ),
+                ),
+              );
+            }),
           ],
         );
-      }).toList(),
+      },
     );
+  }
+
+  bool _isValidUrl(String urlString) {
+    try {
+      final uri = Uri.parse(urlString);
+      return uri.hasAbsolutePath &&
+          (uri.isScheme('http') || uri.isScheme('https'));
+    } catch (e) {
+      return false;
+    }
   }
 
   Widget _buildSubmitButton() {
@@ -546,114 +633,154 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
   }
 
   void _showImageSourceDialog() {
-    showModalBottomSheet(
-      context: context,
-      builder: (BuildContext context) {
-        return SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: const Text('Камера'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImageFromCamera();
-                },
+    debugPrint('📋 Showing image source selection dialog...');
+    if (!kIsWeb) {
+      // Use enhanced UI for mobile platforms
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (BuildContext context) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.photo_camera, size: 28),
+                    title: const Text(
+                      'Камера',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    onTap: () {
+                      debugPrint('📷 User selected camera option');
+                      Navigator.pop(context);
+                      _pickImageFromCameraFallback();
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library, size: 28),
+                    title: const Text(
+                      'Галерея',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    onTap: () {
+                      debugPrint('🖼️ User selected gallery option');
+                      Navigator.pop(context);
+                      _pickImageFromGalleryFallback();
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.attach_file, size: 28),
+                    title: const Text(
+                      'Файлы',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    onTap: () {
+                      debugPrint('📎 User selected file option');
+                      Navigator.pop(context);
+                      _pickFile();
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text('Галерея'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImageFromGallery();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.attach_file),
-                title: const Text('Файлы'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickFile();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _pickImageFromCamera() async {
-    final status = await Permission.camera.request();
-    if (status.isGranted) {
-      final picker = ImagePicker();
-      final pickedFile = await picker.pickImage(source: ImageSource.camera);
-
-      if (pickedFile != null) {
-        context.read<ApplicationBloc>().add(
-          AddImageEvent(imagePath: pickedFile.path),
-        );
-      }
+            ),
+          );
+        },
+      );
     } else {
-      _showPermissionDeniedMessage('Доступ к камере');
-    }
-  }
-
-  Future<void> _pickImageFromGallery() async {
-    final status = await Permission.photos.request();
-    if (status.isGranted) {
-      final picker = ImagePicker();
-      final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-
-      if (pickedFile != null) {
-        context.read<ApplicationBloc>().add(
-          AddImageEvent(imagePath: pickedFile.path),
-        );
-      }
-    } else {
-      _showPermissionDeniedMessage('Доступ к галерее');
+      // Web implementation - only show file picker (camera/gallery not supported on web)
+      showModalBottomSheet(
+        context: context,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (BuildContext context) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.attach_file, size: 28),
+                    title: const Text(
+                      'Выбрать файл',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    onTap: () {
+                      debugPrint('📎 User selected file option');
+                      Navigator.pop(context);
+                      _pickFile();
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          );
+        },
+      );
     }
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: false,
-    );
-
-    if (result != null && result.files.single.path != null) {
-      context.read<ApplicationBloc>().add(
-        AddImageEvent(imagePath: result.files.single.path!),
+    debugPrint('📎 Starting file picker...');
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true, // Ensure bytes are loaded
       );
+
+      if (result != null && result.files.single.bytes != null) {
+        final fileBytes = result.files.single.bytes!;
+        debugPrint('📁 File picked successfully: ${result.files.single.name}');
+        debugPrint('💾 File bytes: ${fileBytes.length} bytes');
+
+        context.read<ApplicationBloc>().add(
+          AddImageEvent(imageBytes: fileBytes),
+        );
+        debugPrint('✅ AddImageEvent dispatched to ApplicationBloc');
+      } else {
+        debugPrint('❌ No file was picked or file has no bytes');
+      }
+    } catch (e, stackTrace) {
+      debugPrint('💥 Error in _pickFile: $e');
+      debugPrint('Stack trace: $stackTrace');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error picking file: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
   Future<void> _requestLocationPermissionAndGetLocation() async {
     try {
-      // Check if location services are enabled
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        _showErrorMessage(
-          'Службы геолокации отключены. Включите геолокацию в настройках устройства.',
-        );
-        return;
-      }
-
       // Check and request permissions
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          _showPermissionDeniedMessage('Доступ к геолокации');
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        _showPermissionDeniedMessage(
-          'Доступ к геолокации заблокирован навсегда',
-        );
-        return;
       }
 
       // Get current position with timeout
@@ -668,35 +795,15 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
           longitude: position.longitude,
         ),
       );
-
-      _showSuccessMessage('Геолокация получена успешно');
     } catch (e) {
-      if (e.toString().contains('MissingPluginException')) {
-        if (Platform.isIOS) {
-          _showErrorMessage(
-            'Ошибка геолокации на iOS симуляторе. Используйте реальное устройство или введите адрес вручную.',
-          );
-        } else {
-          _showErrorMessage(
-            'Ошибка плагина геолокации. Попробуйте перезапустить приложение.',
-          );
-        }
-        _showManualAddressEntry();
-      } else if (e.toString().contains('timeout')) {
-        _showErrorMessage(
-          'Превышено время ожидания геолокации. Попробуйте еще раз.',
-        );
-      } else {
-        // Handle geolocation error
-        // print('Geolocation error: $e');
-        _showErrorMessage('Не удалось получить геолокацию: $e');
-      }
+      // Do nothing
     }
   }
 
   void _submitApplication() {
     final state = context.read<ApplicationBloc>().state;
     if (state is ApplicationFormState && state.isValid) {
+      debugPrint('Submitting application with imageUrls: ${state.imageUrls}');
       context.read<ApplicationBloc>().add(
         CreateApplicationEvent(
           description: state.description,
@@ -709,48 +816,135 @@ class _CreateApplicationPageState extends State<CreateApplicationPage> {
     }
   }
 
-  void _showSuccessMessage([String message = 'Заявка успешно создана']) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.green),
+  Widget _buildImageWidget(String imageUrl) {
+    debugPrint(
+      '🖼️ Building image widget for URL: $imageUrl, isValidUrl: ${_isValidUrl(imageUrl)}',
     );
-  }
 
-  void _showErrorMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
-    );
-  }
-
-  void _showPermissionDeniedMessage(String permission) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$permission не предоставлен'),
-        backgroundColor: Colors.orange,
-        action: SnackBarAction(
-          label: 'Настройки',
-          onPressed: () => openAppSettings(),
-        ),
-      ),
-    );
-  }
-
-  void _showManualAddressEntry() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Ввести адрес вручную'),
-          content: const Text(
-            'Не удалось получить геолокацию. Вы можете ввести адрес вручную в поле выше.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
+    if (_isValidUrl(imageUrl)) {
+      return WebSafeImage(
+        imageUrl: imageUrl,
+        width: 90,
+        height: 85,
+        fit: BoxFit.cover,
+        borderRadius: BorderRadius.circular(8),
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            width: 90,
+            height: 85,
+            decoration: BoxDecoration(
+              color: Colors.grey[200],
+              borderRadius: BorderRadius.circular(8),
             ),
-          ],
+            child: const Center(
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) {
+          debugPrint('❌ Image load error for $imageUrl: $error');
+          return Container(
+            width: 90,
+            height: 85,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.image, color: Colors.grey, size: 30),
+                SizedBox(height: 4),
+                Text(
+                  'Image uploaded',
+                  style: TextStyle(fontSize: 10, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } else {
+      // Local file path - only for mobile
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.file(
+          File(imageUrl),
+          width: 90,
+          height: 85,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            debugPrint('❌ Local file error for $imageUrl: $error');
+            return Container(
+              width: 90,
+              height: 85,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.error, color: Colors.red, size: 30),
+            );
+          },
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickImageFromGalleryFallback() async {
+    debugPrint('🔄 Trying gallery picker without explicit permissions...');
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1080,
+      );
+
+      if (pickedFile != null) {
+        debugPrint('📁 Fallback gallery image picked: ${pickedFile.path}');
+        final imageBytes = await pickedFile.readAsBytes();
+        debugPrint('💾 Fallback gallery bytes: ${imageBytes.length}');
+
+        context.read<ApplicationBloc>().add(
+          AddImageEvent(imageBytes: imageBytes),
         );
-      },
-    );
+        debugPrint('✅ Fallback gallery AddImageEvent dispatched');
+      } else {
+        debugPrint('❌ No image selected in fallback method');
+      }
+    } catch (e) {
+      debugPrint('❌ Fallback gallery error: $e');
+    }
+  }
+
+  Future<void> _pickImageFromCameraFallback() async {
+    debugPrint('🔄 Trying camera picker without explicit permissions...');
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1080,
+      );
+
+      if (pickedFile != null) {
+        debugPrint('📁 Fallback camera image picked: ${pickedFile.path}');
+        final imageBytes = await pickedFile.readAsBytes();
+        debugPrint('💾 Fallback camera bytes: ${imageBytes.length}');
+
+        context.read<ApplicationBloc>().add(
+          AddImageEvent(imageBytes: imageBytes),
+        );
+        debugPrint('✅ Fallback camera AddImageEvent dispatched');
+      } else {
+        debugPrint('❌ No image captured in fallback method');
+      }
+    } catch (e) {
+      debugPrint('❌ Fallback camera error: $e');
+    }
   }
 }

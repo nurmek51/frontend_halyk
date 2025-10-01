@@ -60,6 +60,7 @@ class ApplicationConfirmPage extends StatelessWidget {
                 // Close button
                 SizedBox(
                   width: 354,
+                  height: 56,
                   child: ElevatedButton(
                     onPressed: () {
                       Navigator.of(

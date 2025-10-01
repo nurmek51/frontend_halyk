@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../../../../core/config/api_config.dart';
 import '../models/application_models.dart';
 
 abstract class ApplicationRemoteDataSource {
@@ -26,7 +27,7 @@ class ApplicationRemoteDataSourceImpl implements ApplicationRemoteDataSource {
   ) async {
     try {
       final response = await dio.post(
-        '/api/applications/',
+        ApiEndpoints.applications,
         data: request.toJson(),
       );
 
@@ -40,7 +41,7 @@ class ApplicationRemoteDataSourceImpl implements ApplicationRemoteDataSource {
   Future<GeocodeResultModel> geocodeAddress(String query, int limit) async {
     try {
       final response = await dio.post(
-        '/api/geo/geocode',
+        ApiEndpoints.geocode,
         data: {'query': query, 'limit': limit},
       );
 
@@ -53,7 +54,7 @@ class ApplicationRemoteDataSourceImpl implements ApplicationRemoteDataSource {
   @override
   Future<List<ApplicationModel>> getUserApplications() async {
     try {
-      final response = await dio.get('/api/applications/me/');
+      final response = await dio.get(ApiEndpoints.myApplications);
 
       if (response.data is List) {
         return (response.data as List)
@@ -73,7 +74,7 @@ class ApplicationRemoteDataSourceImpl implements ApplicationRemoteDataSource {
   ) async {
     try {
       final response = await dio.post(
-        '/api/geo/geolocation-address',
+        ApiEndpoints.geolocationAddress,
         data: request.toJson(),
       );
 

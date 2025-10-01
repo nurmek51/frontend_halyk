@@ -126,7 +126,6 @@ class ApplicationCard extends StatelessWidget {
           displayText = 'В работе';
           break;
         case 'approved':
-        case 'completed':
           backgroundColor = const Color(0xFFD4EDDA);
           textColor = const Color(0xFF155724);
           displayText = 'Готово';
