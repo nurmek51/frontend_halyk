@@ -1,38 +1,152 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
-  <base href="$FLUTTER_BASE_HREF">
+  <base href="/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Halyk Ambassador - Ambassador application platform">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="halyk_ambassador_client">
+  <meta name="apple-mobile-web-app-title" content="Halyk Ambassador">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png"/>
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/Icon-512.png"/>
+  <link rel="shortcut icon" type="image/png" href="favicon.png"/>
 
-  <title>halyk_ambassador_client</title>
+  <title>Halyk Ambassador</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- MabryPro font definitions -->
+  <style>
+    @font-face {
+      font-family: 'Mabry Pro';
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url('assets/assets/fonts/MabryPro-Regular.ttf') format('truetype');
+    }
+    
+    @font-face {
+      font-family: 'Mabry Pro';
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+      src: url('assets/assets/fonts/MabryPro-Medium.ttf') format('truetype');
+    }
+    
+    @font-face {
+      font-family: 'Mabry Pro';
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+      src: url('assets/assets/fonts/MabryPro-Bold.ttf') format('truetype');
+    }
+  </style>
+
+  <!-- Preload MabryPro fonts for better performance -->
+  <link rel="preload" href="assets/assets/fonts/MabryPro-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/fonts/MabryPro-Medium.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/fonts/MabryPro-Bold.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+
+  <!-- Preconnect to API domain for better performance -->
+  <link rel="preconnect" href="https://halyk-ambassador.rekassa.kz">
+  
+  <!-- Security headers - Optimized for production -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    img-src 'self' data: https: blob:;
+    script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com;
+    style-src 'self' 'unsafe-inline';
+    font-src 'self' data:;
+    connect-src 'self' https://halyk-ambassador.rekassa.kz https: wss:;
+    worker-src 'self' blob:;
+  ">
 </head>
 <body>
+  <!-- Loading indicator -->
+  <div id="loading" style="
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 9999;
+  ">
+    <div style="
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    "></div>
+    <p style="margin-top: 20px; color: #666; font-family: 'Mabry Pro', 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif; font-weight: 400;">
+      Loading Halyk Ambassador...
+    </p>
+  </div>
+
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+
+  <script>
+    // Hide loading indicator once Flutter is properly loaded
+    let loadingHidden = false;
+    
+    function hideLoadingScreen() {
+      if (!loadingHidden) {
+        const loading = document.getElementById('loading');
+        if (loading) {
+          loading.style.opacity = '0';
+          loading.style.transition = 'opacity 0.5s ease-out';
+          setTimeout(() => {
+            loading.style.display = 'none';
+          }, 500);
+          loadingHidden = true;
+        }
+      }
+    }
+
+    // Listen for Flutter app ready
+    window.addEventListener('flutter-first-frame', hideLoadingScreen);
+    
+    // Fallback timers
+    window.addEventListener('load', function() {
+      setTimeout(hideLoadingScreen, 3000);
+    });
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(hideLoadingScreen, 8000);
+    });
+
+    // Additional check for app readiness
+    function checkAppReady() {
+      if (document.querySelector('flutter-view') || 
+          document.querySelector('flt-scene-host') ||
+          document.body.children.length > 2) {
+        hideLoadingScreen();
+      } else {
+        setTimeout(checkAppReady, 500);
+      }
+    }
+    
+    setTimeout(checkAppReady, 2000);
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
