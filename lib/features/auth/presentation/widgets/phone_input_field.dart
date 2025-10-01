@@ -103,6 +103,7 @@ class _PhoneInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
+    final isDeletion = newValue.text.length < oldValue.text.length;
     final newText = newValue.text;
 
     if (newText.isEmpty) {
@@ -113,16 +114,21 @@ class _PhoneInputFormatter extends TextInputFormatter {
     }
 
     if (!newText.startsWith('+7')) {
-      return const TextEditingValue(
-        text: '+7 ',
-        selection: TextSelection.collapsed(offset: 3),
-      );
+      final cleaned = newText.replaceAll(RegExp(r'^\+?7\s*'), '');
+      final text = '+7 $cleaned';
+      final formatted = Validators.formatKazakhstanPhone(text);
+      final selection = isDeletion
+          ? TextSelection.collapsed(
+              offset: newValue.selection.baseOffset + 3,
+            ) // adjust for added '+7 '
+          : TextSelection.collapsed(offset: formatted.length);
+      return TextEditingValue(text: formatted, selection: selection);
     }
 
     final formatted = Validators.formatKazakhstanPhone(newText);
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
-    );
+    final selection = isDeletion
+        ? newValue.selection
+        : TextSelection.collapsed(offset: formatted.length);
+    return TextEditingValue(text: formatted, selection: selection);
   }
 }

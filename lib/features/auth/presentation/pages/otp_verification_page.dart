@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -93,25 +94,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             } else if (state is OtpError) {
               // Clear OTP fields on error
               _clearOtpNotifier.value = true;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    state.message.isNotEmpty
-                        ? state.message
-                        : 'Неверный код подтверждения. Попробуйте еще раз.',
-                  ),
-                  backgroundColor: Colors.red,
-                  duration: const Duration(seconds: 4),
-                ),
-              );
-            } else if (state is AuthError) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red,
-                  duration: const Duration(seconds: 4),
-                ),
-              );
             }
           },
           child: SafeArea(
@@ -119,7 +101,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Column(
                 children: [
-                  const SizedBox(height: 180.5),
+                  const SizedBox(height: 130.5),
+                  // Add extra spacing for web version
+                  if (!kIsWeb) const SizedBox(height: 50),
                   const HalykLogoWidget(),
                   const SizedBox(height: 20),
                   // Title
@@ -135,7 +119,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 20),
                   // OTP Input
                   OtpInputField(
                     onCompleted: _onOtpCompleted,

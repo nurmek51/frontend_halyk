@@ -1,5 +1,6 @@
 import '../entities/auth_entities.dart';
 import '../entities/profile_entities.dart';
+import '../../data/models/sms_models.dart';
 
 abstract class AuthRepository {
   Future<void> requestOtp(OtpRequest request);
@@ -11,6 +12,7 @@ abstract class AuthRepository {
   Future<AuthTokens> refreshToken(String refreshToken);
   Future<AuthContext?> getStoredAuthContext();
   Future<bool> checkUserProfile(String accountId);
+  Future<ExchangeTokenResponse> exchangeToken(String customToken);
 
   // Profile methods
   Future<void> createProfile(ProfileData profileData);

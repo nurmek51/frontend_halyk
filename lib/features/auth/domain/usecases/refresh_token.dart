@@ -10,13 +10,3 @@ class RefreshToken {
     return await repository.refreshToken(refreshToken);
   }
 }
-
-class CheckAuthStatus {
-  final AuthRepository repository;
-
-  CheckAuthStatus(this.repository);
-
-  Future<AuthContext?> call() async {
-    return await repository.getStoredAuthContext();
-  }
-}

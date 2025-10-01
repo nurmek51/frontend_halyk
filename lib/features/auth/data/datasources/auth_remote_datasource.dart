@@ -1,21 +1,26 @@
 import 'package:dio/dio.dart';
+import '../../../../core/config/api_config.dart';
+import '../../../../core/services/auth_api_service.dart';
 import '../models/auth_models.dart';
+import '../models/sms_models.dart';
 
 abstract class AuthRemoteDataSource {
   Future<void> requestOtp(OtpRequestModel request);
   Future<AuthTokensModel> verifyOtp(OtpVerificationModel verification);
   Future<AuthTokensModel> refreshToken(String refreshToken);
+  Future<ExchangeTokenResponse> exchangeToken(String customToken);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio dio;
+  final AuthApiService authApiService;
 
-  AuthRemoteDataSourceImpl({required this.dio});
+  AuthRemoteDataSourceImpl({required this.dio, required this.authApiService});
 
   @override
   Future<void> requestOtp(OtpRequestModel request) async {
     try {
-      await dio.post('/api/auth/request-otp', data: request.toJson());
+      await dio.post(ApiEndpoints.requestOtp, data: request.toJson());
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -25,7 +30,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<AuthTokensModel> verifyOtp(OtpVerificationModel verification) async {
     try {
       final response = await dio.post(
-        '/api/auth/verify-otp',
+        ApiEndpoints.verifyOtp,
         data: verification.toJson(),
       );
 
@@ -49,10 +54,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthTokensModel> refreshToken(String token) async {
     try {
-      print('🔄 Making refresh token request...');
-      // Use longer timeout for refresh token requests and ensure no auth header
       final response = await dio.post(
-        '/api/auth/refresh-token',
+        ApiEndpoints.refreshToken,
         data: {'refresh_token': token},
         options: Options(
           receiveTimeout: const Duration(seconds: 60), // Increased timeout
@@ -65,11 +68,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ),
       );
 
-      print('✅ Refresh token response received');
       return AuthTokensModel.fromJson(response.data);
     } on DioException catch (e) {
-      print('❌ Refresh token request failed: ${e.message}');
       throw _handleError(e);
+    }
+  }
+
+  @override
+  Future<ExchangeTokenResponse> exchangeToken(String customToken) async {
+    try {
+      final request = ExchangeTokenRequest(customToken: customToken);
+      return await authApiService.exchangeToken(request);
+    } catch (e) {
+      throw Exception('Failed to exchange token: $e');
     }
   }
 

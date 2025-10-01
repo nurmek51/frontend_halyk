@@ -6,6 +6,7 @@ import '../datasources/auth_remote_datasource.dart';
 import '../datasources/profile_remote_datasource.dart';
 import '../models/auth_models.dart';
 import '../models/profile_models.dart';
+import '../models/sms_models.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
@@ -121,12 +122,14 @@ class AuthRepositoryImpl implements AuthRepository {
       await getProfileMe();
       return true;
     } catch (e) {
-      // If profile doesn't exist (404), return false
+      // If profile doesn't exist (404) or unauthorized (401), return false
       if (e.toString().contains('Профиль не найден') ||
-          e.toString().contains('404')) {
+          e.toString().contains('404') ||
+          e.toString().contains('Неавторизован') ||
+          e.toString().contains('401')) {
         return false;
       }
-      // For other errors (network, server, auth), assume profile exists to be safe
+      // For other errors (network, server), assume profile exists to be safe
       return true;
     }
   }
@@ -142,5 +145,10 @@ class AuthRepositoryImpl implements AuthRepository {
     final model = ProfileDataModel.fromEntity(profileData);
     final updatedProfile = await profileRemoteDataSource.updateProfile(model);
     return updatedProfile;
+  }
+
+  @override
+  Future<ExchangeTokenResponse> exchangeToken(String customToken) async {
+    return await remoteDataSource.exchangeToken(customToken);
   }
 }

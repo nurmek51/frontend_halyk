@@ -42,21 +42,18 @@ class _ProfileCreationPageState extends State<ProfileCreationPage> {
     setState(() {
       _name = value;
     });
-    _nameController.text = value;
   }
 
   void _onSurnameChanged(String value) {
     setState(() {
       _surname = value;
     });
-    _surnameController.text = value;
   }
 
   void _onPositionChanged(String value) {
     setState(() {
       _position = value;
     });
-    _positionController.text = value;
   }
 
   void _onCityTap() {
@@ -78,16 +75,6 @@ class _ProfileCreationPageState extends State<ProfileCreationPage> {
     );
   }
 
-  void _onBranchTap() {
-    // TODO: Implement branch selection
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Выбор филиала пока не реализован'),
-        backgroundColor: AppColors.accent,
-      ),
-    );
-  }
-
   void _onSubmit() {
     if (_isFormValid && widget.authContext != null) {
       final profileData = ProfileData(
@@ -99,13 +86,6 @@ class _ProfileCreationPageState extends State<ProfileCreationPage> {
       );
 
       context.read<AuthBloc>().add(CreateProfileEvent(profileData));
-    } else if (widget.authContext == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ошибка: не найдены данные авторизации'),
-          backgroundColor: Colors.red,
-        ),
-      );
     }
   }
 
@@ -126,12 +106,6 @@ class _ProfileCreationPageState extends State<ProfileCreationPage> {
           listener: (context, state) {
             if (state is UserProfileExists) {
               // AuthWrapper will handle navigation automatically
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Профиль успешно создан!'),
-                  backgroundColor: Colors.green,
-                ),
-              );
             } else if (state is ProfileError) {
               // Clear all form fields on error
               _nameController.clear();
@@ -143,12 +117,6 @@ class _ProfileCreationPageState extends State<ProfileCreationPage> {
                 _position = '';
                 _selectedCity = null;
               });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red,
-                ),
-              );
             }
           },
           child: SafeArea(
@@ -224,18 +192,18 @@ class _ProfileCreationPageState extends State<ProfileCreationPage> {
 
                         const SizedBox(height: 14),
 
-                        // Branch selection - placeholder
-                        ProfileInputField(
-                          label: 'Ваш филиал',
-                          value: '',
-                          readOnly: true,
-                          onTap: _onBranchTap,
-                          suffixIcon: Icon(
-                            Icons.arrow_forward_ios,
-                            size: 16,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                        // // Branch selection - placeholder
+                        // ProfileInputField(
+                        //   label: 'Ваш филиал',
+                        //   value: '',
+                        //   readOnly: true,
+                        //   onTap: _onBranchTap,
+                        //   suffixIcon: Icon(
+                        //     Icons.arrow_forward_ios,
+                        //     size: 16,
+                        //     color: AppColors.textSecondary,
+                        //   ),
+                        // ),
                       ],
                     ),
 

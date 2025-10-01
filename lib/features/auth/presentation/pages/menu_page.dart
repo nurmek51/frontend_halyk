@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/bloc/auth_state.dart';
-import 'package:halyk_ambassador_client/features/auth/presentation/bloc/auth_event.dart';
 import 'package:halyk_ambassador_client/core/widgets/responsive_wrapper.dart';
 import '../../../applications/presentation/pages/create_application_page.dart';
 import '../../../applications/presentation/pages/applications_history_page.dart';
@@ -20,24 +19,7 @@ class MenuPage extends StatelessWidget {
       child: Scaffold(
         backgroundColor: const Color(0xFFF1F2F1),
         body: BlocListener<AuthBloc, AuthState>(
-          listener: (context, state) {
-            if (state is ProfileMeError) {
-              // Show error and provide option to retry or logout
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('Не удалось загрузить данные профиля'),
-                  backgroundColor: Colors.red,
-                  action: SnackBarAction(
-                    label: 'Повторить',
-                    textColor: Colors.white,
-                    onPressed: () {
-                      context.read<AuthBloc>().add(GetProfileMeEvent());
-                    },
-                  ),
-                ),
-              );
-            }
-          },
+          listener: (context, state) {},
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
@@ -135,7 +117,7 @@ class MenuPage extends StatelessWidget {
                     horizontal: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.1),
+                    color: Colors.red.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Row(

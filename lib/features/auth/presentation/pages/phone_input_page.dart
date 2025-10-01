@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -65,12 +66,6 @@ class _PhoneInputPageState extends State<PhoneInputPage> {
                 _phoneNumber = '+7 ';
                 _isValidPhone = false;
               });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red,
-                ),
-              );
             }
           },
           child: SafeArea(
@@ -78,7 +73,9 @@ class _PhoneInputPageState extends State<PhoneInputPage> {
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Column(
                 children: [
-                  const SizedBox(height: 200.5),
+                  const SizedBox(height: 140.5),
+                  // Add extra spacing for web version
+                  if (!kIsWeb) const SizedBox(height: 70),
                   // Halyk Logo
                   const HalykLogoWidget(),
                   const SizedBox(height: 20),
@@ -115,9 +112,11 @@ class _PhoneInputPageState extends State<PhoneInputPage> {
                     },
                   ),
                   const Spacer(),
+                  // Add extra spacing for web version
+                  if (kIsWeb) const SizedBox(height: 70),
                   // Help Button
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 52),
+                    padding: const EdgeInsets.only(bottom: 30),
                     child: TextButton(
                       onPressed: _onHelpPressed,
                       child: Text(

@@ -31,7 +31,7 @@ class HalykLogoWidget extends StatelessWidget {
             'терминалы',
             style: AppTextStyles.brandText.copyWith(
               color: AppColors.brandGreen,
-              fontFamily: 'Ubuntu',
+              fontFamily: 'Mabry Pro',
               fontWeight: FontWeight.w500,
               fontSize: 16,
               height: 1.0,
