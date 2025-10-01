@@ -6,6 +6,12 @@ class AppTheme {
   static ThemeData get theme {
     return ThemeData(
       fontFamily: 'Mabry Pro',
+      fontFamilyFallback: const [
+        'Helvetica Neue',
+        'Helvetica',
+        'Arial',
+        'sans-serif',
+      ],
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,

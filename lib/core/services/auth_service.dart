@@ -12,15 +12,16 @@ class AuthService {
 
   AuthService(this._prefs);
 
-  Future<void> saveAuthContext(AuthContext context) async {
+  Future<void> saveAuthContext(AuthContext context, {int? expiresIn}) async {
     await _prefs.setString(_accessTokenKey, context.tokens.accessToken);
     await _prefs.setString(_refreshTokenKey, context.tokens.refreshToken);
     await _prefs.setString(_accountIdKey, context.accountId);
     await _prefs.setString(_phoneNumberKey, context.phoneNumber);
 
-    // Calculate expiry if provided
+    // Calculate expiry based on provided expiresIn or default to 1 hour
     final now = DateTime.now().millisecondsSinceEpoch;
-    await _prefs.setInt(_expiresAtKey, now + (3600 * 1000)); // Default 1 hour
+    final expiryTime = now + ((expiresIn ?? 3600) * 1000);
+    await _prefs.setInt(_expiresAtKey, expiryTime);
   }
 
   Future<AuthContext?> getAuthContext() async {
@@ -49,14 +50,6 @@ class AuthService {
     return _prefs.getString(_accessTokenKey);
   }
 
-  Future<bool> isTokenExpired() async {
-    final expiresAt = _prefs.getInt(_expiresAtKey);
-    if (expiresAt == null) return true;
-
-    final now = DateTime.now().millisecondsSinceEpoch;
-    return now >= expiresAt;
-  }
-
   Future<void> clearAuth() async {
     await _prefs.remove(_accessTokenKey);
     await _prefs.remove(_refreshTokenKey);
@@ -69,12 +62,30 @@ class AuthService {
     return _prefs.getString(_refreshTokenKey);
   }
 
-  Future<void> updateTokens(AuthTokens tokens) async {
+  Future<void> updateTokens(AuthTokens tokens, {int? expiresIn}) async {
     await _prefs.setString(_accessTokenKey, tokens.accessToken);
     await _prefs.setString(_refreshTokenKey, tokens.refreshToken);
 
-    // Update expiry time
+    // Update expiry time based on provided expiresIn or default to 1 hour
     final now = DateTime.now().millisecondsSinceEpoch;
-    await _prefs.setInt(_expiresAtKey, now + (3600 * 1000)); // 1 hour
+    final expiryTime = now + ((expiresIn ?? 3600) * 1000);
+    await _prefs.setInt(_expiresAtKey, expiryTime);
+  }
+
+  Future<bool> isTokenExpired() async {
+    final expiresAt = _prefs.getInt(_expiresAtKey);
+    if (expiresAt == null) return true;
+    
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return now >= expiresAt;
+  }
+
+  Future<bool> isTokenExpiringSoon({int bufferMinutes = 5}) async {
+    final expiresAt = _prefs.getInt(_expiresAtKey);
+    if (expiresAt == null) return true;
+    
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final bufferTime = bufferMinutes * 60 * 1000; // Convert to milliseconds
+    return now >= (expiresAt - bufferTime);
   }
 }

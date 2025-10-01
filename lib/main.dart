@@ -1,13 +1,14 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/phone_input_page.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/menu_page.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/profile_creation_page.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/otp_verification_page.dart';
-import 'package:halyk_ambassador_client/features/applications/presentation/pages/application_confirm_page.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/services/auth_service.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
@@ -15,8 +16,69 @@ import 'injection_container.dart' as di;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await di.initializeDependencies();
-  runApp(const MyApp());
+
+  // Add error handling for initialization
+  try {
+    print('🚀 Starting Halyk Ambassador App...');
+    print('🌐 Environment: ${kDebugMode ? "Development" : "Production"}');
+
+    await di.initializeDependencies();
+    print('✅ App initialization completed');
+    runApp(const MyApp());
+  } catch (e, stackTrace) {
+    print('❌ Failed to initialize app: $e');
+    print('Stack trace: $stackTrace');
+
+    // Run a simplified version without dependencies for debugging
+    runApp(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                const Text(
+                  'Halyk Ambassador',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Mabry Pro',
+                    fontFamilyFallback: ['Ubuntu', 'Arial', 'sans-serif'],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Initializing...',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey,
+                    fontFamily: 'Mabry Pro',
+                    fontFamilyFallback: ['Ubuntu', 'Arial', 'sans-serif'],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Error: ${e.toString()}',
+                  style: const TextStyle(fontSize: 12, color: Colors.red),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    // For all platforms, try to restart the app by re-initializing
+                    main();
+                  },
+                  child: const Text('Restart'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -46,12 +108,20 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   Timer? _refreshTimer;
   bool _isRefreshingToken = false;
   DateTime? _lastRefreshTime;
+  late StreamSubscription<AuthState> _authStateSubscription;
+  bool _refreshFailed = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _startTokenRefreshTimer();
+    _authStateSubscription = context.read<AuthBloc>().stream.listen((state) {
+      if (state is AuthError) {
+        _refreshFailed = true;
+        _refreshTimer?.cancel();
+      }
+    });
   }
 
   @override
@@ -59,6 +129,7 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
     _refreshTimer = null;
+    _authStateSubscription.cancel();
     super.dispose();
   }
 
@@ -66,30 +137,12 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
 
-    // Only refresh token when app is resumed and enough time has passed since last refresh
-    if (state == AppLifecycleState.resumed) {
-      final now = DateTime.now();
-      final timeSinceLastRefresh = _lastRefreshTime != null
-          ? now.difference(_lastRefreshTime!)
-          : const Duration(minutes: 30); // Allow refresh on first resume
-
-      // Only refresh if it's been more than 5 minutes since last refresh
-      // and we're not already refreshing
-      // Also skip refresh if this is the first time the app is resuming (app just started)
-      if (timeSinceLastRefresh.inMinutes >= 5 &&
-          !_isRefreshingToken &&
-          _lastRefreshTime != null) {
-        print(
-          '🔄 App resumed - refreshing token after ${timeSinceLastRefresh.inMinutes} minutes',
-        );
-        _refreshToken();
-      } else if (_lastRefreshTime == null) {
-        print('🚀 App just started - skipping token refresh on first resume');
-      } else {
-        print(
-          '⏭️ Skipping token refresh - last refresh was ${timeSinceLastRefresh.inMinutes} minutes ago',
-        );
-      }
+    if (state == AppLifecycleState.resumed &&
+        !_isRefreshingToken &&
+        !_refreshFailed &&
+        _lastRefreshTime != null &&
+        DateTime.now().difference(_lastRefreshTime!).inMinutes >= 5) {
+      _refreshToken();
     }
   }
 
@@ -100,16 +153,21 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     // Refresh token every 25 minutes (tokens usually expire in 30 minutes)
     _refreshTimer = Timer.periodic(const Duration(minutes: 25), (timer) {
       if (mounted && !_isRefreshingToken) {
-        print('⏰ Scheduled token refresh');
         _refreshToken();
       }
     });
-    print('⏰ Token refresh timer started (25 minutes interval)');
   }
 
   Future<void> _refreshToken() async {
-    if (_isRefreshingToken) {
-      print('⚠️ Token refresh already in progress, skipping');
+    if (_isRefreshingToken || _refreshFailed) {
+      return;
+    }
+
+    // Check if we have a valid refresh token (skip for SMS auth)
+    final refreshToken = await di.sl<AuthService>().getRefreshToken();
+    if (refreshToken == null || refreshToken == 'sms_refresh_token') {
+      // No refresh token or SMS token, skip refresh
+      _isRefreshingToken = false;
       return;
     }
 
@@ -117,21 +175,20 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     _lastRefreshTime = DateTime.now();
 
     try {
-      print('⏰ Starting scheduled token refresh at ${_lastRefreshTime}');
       // Dispatch the refresh event
       context.read<AuthBloc>().add(RefreshTokenEvent());
-      print('📤 RefreshTokenEvent dispatched');
 
       // Wait for the token refresh to complete or timeout
       await Future.delayed(const Duration(seconds: 90));
-      print('✅ Token refresh timeout reached');
     } catch (e) {
-      print('❌ Token refresh failed: $e');
+      // Handle refresh token error (e.g., log out the user)
+      _refreshFailed = true;
+      print('❌ Refresh token failed: $e');
+      // Optionally, navigate to login or show a message
     } finally {
       // Reset the flag after completion or timeout
       if (mounted) {
         _isRefreshingToken = false;
-        print('🔄 Token refresh flag reset');
       }
     }
   }
@@ -152,8 +209,16 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
             ),
           );
         } else if (state is ProfileMeError) {
-          // Handle profile loading error - redirect to login
-          return const PhoneInputPage();
+          // Handle profile loading error - check if it's auth related
+          if (state.message.contains('Неавторизован') ||
+              state.message.contains('401')) {
+            // 401 error means user is authenticated but profile doesn't exist
+            // This should already be handled by AuthBloc, but as fallback redirect to phone input
+            return const PhoneInputPage();
+          } else {
+            // Other profile errors - redirect to login
+            return const PhoneInputPage();
+          }
         } else if (state is ProfileMeLoaded || state is UserProfileExists) {
           return const MenuPage();
         } else if (state is UserProfileNotFound) {

@@ -15,12 +15,25 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Skip adding authorization header for auth endpoints (login, refresh-token, etc.)
-    if (!options.path.startsWith('/auth/')) {
+    // Allow explicit opt-out for requests that must not be modified by this interceptor
+    if (options.extra['skipAuthInterceptor'] == true) {
+      // Always add Content-Type for JSON requests even if skipping auth header
+      options.headers['Content-Type'] = 'application/json';
+      handler.next(options);
+      return;
+    }
+
+    // Skip adding authorization header for auth endpoints (login, refresh-token, etc.) and SMS endpoints
+    if (!options.path.startsWith('/api/auth/') &&
+        !options.path.startsWith('/api/sms/')) {
       // Add authorization header for authenticated endpoints
       if (_requiresAuth(options.path)) {
         final accessToken = sharedPreferences.getString('access_token');
-        if (accessToken != null) {
+        // Respect explicit intent to not have Authorization header: if caller set Authorization to null, do not overwrite it
+        final hasExplicitNullAuth =
+            options.headers.containsKey('Authorization') &&
+            options.headers['Authorization'] == null;
+        if (accessToken != null && !hasExplicitNullAuth) {
           options.headers['Authorization'] = 'Bearer $accessToken';
         }
       }
@@ -33,19 +46,14 @@ class AuthInterceptor extends Interceptor {
   }
 
   bool _requiresAuth(String path) {
-    // Auth endpoints don't require authorization headers
-    if (path.startsWith('/auth/')) {
-      return false;
-    }
-
-    // Protected API endpoints require authentication
-    return path.startsWith('/');
+    return !path.startsWith('/api/auth/') && !path.startsWith('/api/sms/');
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    // Skip token refresh for auth endpoints (login, refresh-token, etc.)
-    if (err.requestOptions.path.startsWith('/auth/')) {
+    // Skip token refresh for auth endpoints (login, refresh-token, etc.) and SMS endpoints
+    if (err.requestOptions.path.startsWith('/api/auth/') ||
+        err.requestOptions.path.startsWith('/api/sms/')) {
       handler.next(err);
       return;
     }
@@ -56,16 +64,17 @@ class AuthInterceptor extends Interceptor {
       try {
         final refreshToken = await authService.getRefreshToken();
         if (refreshToken != null) {
-          // Try to refresh the token
+          // Try to refresh the token. Mark this request to skip this interceptor so we don't re-add Authorization header.
           final response = await dio.post(
-            '/api/auth/refresh-token',
+            '/auth/refresh-token',
             data: {'refresh_token': refreshToken},
             options: Options(
               headers: {
                 'Content-Type': 'application/json',
-                // Explicitly remove any authorization header
+                // Explicitly remove any authorization header for refresh requests
                 'Authorization': null,
               },
+              extra: {'skipAuthInterceptor': true},
               receiveTimeout: const Duration(seconds: 60), // Increased timeout
             ),
           );
