@@ -66,6 +66,9 @@ app.*.map.json
 /android/gradle/
 /android/build/
 
+**/android/gradle.properties
+**/android/app/key.jks
+
 # iOS/XCode related
 **/ios/**/*.mode1v3
 **/ios/**/*.mode2v3
@@ -97,6 +100,7 @@ app.*.map.json
 **/ios/Runner/GeneratedPluginRegistrant.*
 **/ios/Podfile.lock
 **/ios/build/
+ios/build/
 
 # macOS related
 **/macos/Flutter/GeneratedPluginRegistrant.swift
@@ -134,5 +138,7 @@ coverage/
 **/GoogleService-Info.plist
 firebase_app_id_file.json
 
-# Design assets (не нужны в репозитории)
+# Design assets 
 design_assets/
+assets/AppIconsRU/
+ios/Runner/Assets.xcassets/AppIcon.appiconset/
