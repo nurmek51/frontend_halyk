@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/widgets/responsive_wrapper.dart';
@@ -71,8 +72,19 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     }
   }
 
-  void _onCannotLogin() {
-    // TODO: Implement functionality for users who cannot log in
+  void _onCannotLogin() async {
+    final Uri url = Uri.parse('https://t.me/flermann');
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } else {
+      // Handle the case where the URL cannot be launched
+      // For example, show a snackbar or dialog
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Не удалось открыть Telegram')),
+        );
+      }
+    }
   }
 
   String _formatTime(int seconds) {
