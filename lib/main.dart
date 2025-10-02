@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/phone_input_page.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/menu_page.dart';
 import 'package:halyk_ambassador_client/features/auth/presentation/pages/profile_creation_page.dart';
@@ -16,6 +17,17 @@ import 'injection_container.dart' as di;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Request App Tracking Transparency permission on iOS
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    try {
+      final status =
+          await AppTrackingTransparency.requestTrackingAuthorization();
+      print('App Tracking Transparency status: $status');
+    } catch (e) {
+      print('Failed to request tracking authorization: $e');
+    }
+  }
 
   // Add error handling for initialization
   try {

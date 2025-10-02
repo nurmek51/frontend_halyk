@@ -73,12 +73,19 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   }
 
   void _onCannotLogin() async {
-    final Uri url = Uri.parse('https://t.me/flermann');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+    // Try Telegram app first
+    final Uri tgUri = Uri.parse('tg://resolve?domain=flermann');
+    if (await canLaunchUrl(tgUri)) {
+      await launchUrl(tgUri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    // Fallback to web URL
+    final Uri webUri = Uri.parse('https://t.me/flermann');
+    if (await canLaunchUrl(webUri)) {
+      await launchUrl(webUri, mode: LaunchMode.externalApplication);
     } else {
       // Handle the case where the URL cannot be launched
-      // For example, show a snackbar or dialog
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Не удалось открыть Telegram')),
