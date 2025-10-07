@@ -55,7 +55,7 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>This app uses tracking to provide personalized services and improve user experience.</string>
+	<string>We value your privacy. This permission allows us to provide you with personalized content and measure the effectiveness of our services to improve your experience.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tg</string>

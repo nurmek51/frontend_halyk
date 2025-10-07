@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,17 +18,6 @@ import 'injection_container.dart' as di;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Request App Tracking Transparency permission on iOS
-  if (defaultTargetPlatform == TargetPlatform.iOS) {
-    try {
-      final status =
-          await AppTrackingTransparency.requestTrackingAuthorization();
-      print('App Tracking Transparency status: $status');
-    } catch (e) {
-      print('Failed to request tracking authorization: $e');
-    }
-  }
 
   // Add error handling for initialization
   try {
@@ -93,8 +83,40 @@ void main() async {
   }
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Request ATT permission after the first frame is rendered
+    if (Platform.isIOS) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _requestTrackingPermission();
+      });
+    }
+  }
+
+  Future<void> _requestTrackingPermission() async {
+    try {
+      final status = await AppTrackingTransparency.trackingAuthorizationStatus;
+      print('Current ATT status: $status');
+
+      if (status == TrackingStatus.notDetermined) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        
+        final newStatus = await AppTrackingTransparency.requestTrackingAuthorization();
+        print('ATT permission requested, new status: $newStatus');
+      }
+    } catch (e) {
+      print('Failed to request tracking authorization: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
